@@ -88,6 +88,10 @@ export function loadExtensionConfig() {
 					? raw.endpoint.trim().replace(/\/+$/, "")
 					: DEFAULT_UPSTREAM,
 			account: typeof raw.account === "string" && raw.account.trim() ? raw.account.trim() : undefined,
+			authMethod:
+				raw.authMethod === "wam" || raw.authMethod === "browser" || raw.authMethod === "device_code"
+					? raw.authMethod
+					: undefined,
 			accessToken: typeof raw.accessToken === "string" && raw.accessToken.trim() ? raw.accessToken.trim() : undefined,
 			expiresAt: typeof raw.expiresAt === "number" ? raw.expiresAt : undefined,
 		};

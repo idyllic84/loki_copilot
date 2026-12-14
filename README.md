@@ -4,9 +4,9 @@ Connect **GitHub Copilot CLI** to Loki using your corporate Microsoft 365 accoun
 
 ## Prerequisites
 
-- A Windows machine signed in to a corporate Microsoft 365 account.
-- Access to the Loki service on that account.
+- A corporate Microsoft 365 account with access to the Loki service.
 - Git, Node.js 22 or higher, and GitHub Copilot CLI (verified on `1.0.126-4`).
+- On Windows, sign-in uses Windows WAM SSO by default (required for tenants with Entra Token Protection). On macOS, Linux, or Windows environments where WAM is unavailable, sign-in automatically falls back to **Browser PKCE** or **Device Code Flow**.
 
 > This extension is not an official Microsoft or GitHub product. Installing it does not grant access to Loki; all requests are sent using your corporate identity and are subject to upstream service and organizational policies.
 
@@ -48,11 +48,13 @@ On first launch in Copilot CLI `>= 1.0.117`, Copilot displays a one-time confirm
 /loki-login
 ```
 
-If your Windows machine is already signed in to your corporate account, sign-in usually completes silently and syncs the live model list. To specify an account or open the Windows account picker:
+If your Windows machine is already signed in to your corporate account, sign-in usually completes silently via WAM and syncs the live model list. To specify an account, open the account picker, or explicitly select a non-WAM flow:
 
 ```text
 /loki-login user@example.com
 /loki-login picker
+/loki-login browser
+/loki-login device-code
 ```
 
 ## Step 4: Pick a Model and Reasoning Effort with `/model`
@@ -135,7 +137,7 @@ Run `/loki-login` again, or use `/loki-login picker` to select a corporate accou
 
 ## Privacy & Uninstall
 
-- Local configuration and cached tokens are stored in `~/.copilot/loki-state/config.json`. Do not share or commit this file.
+- Local configuration and cached tokens are stored in `~/.copilot/loki-state/config.json` (and `~/.copilot/loki-state/msal-cache.json` for non-WAM refresh tokens). Do not share or commit these files.
 - Do not include unauthorized data in prompts, search queries, or URLs.
 
 To uninstall, remove the `loki-web` server in `/mcp`, close Copilot, and delete `~/.copilot/extensions/loki` and `~/.copilot/loki-state`.

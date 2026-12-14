@@ -95,14 +95,42 @@ session = await joinSession({
 	commands: [
 		{
 			name: "loki-login",
-			description: "Sign in to Microsoft Entra (Loki) via Windows WAM [account | picker]",
+			description: "Sign in to Microsoft Entra (Loki) [account | picker | browser | device-code]",
 			handler: async (ctx) => {
 				const arg = (ctx.args || "").trim();
-				const usePicker = arg.toLowerCase() === "picker" || arg.toLowerCase() === "--picker";
-				const hint = usePicker ? undefined : arg || undefined;
+				const low = arg.toLowerCase();
+				let mode = "interactive";
+				let hint;
+				if (low === "picker" || low === "--picker") {
+					mode = "interactive_only";
+				} else if (low === "browser" || low === "--browser") {
+					mode = "browser";
+				} else if (low === "device-code" || low === "--device-code" || low === "device_code") {
+					mode = "device_code";
+				} else if (arg) {
+					hint = arg;
+				}
 				try {
-					await session.log("[loki] Acquiring Microsoft Entra token via Windows WAM...", { ephemeral: true });
-					const tok = await acquireWamToken(usePicker ? "interactive_only" : "interactive", hint);
+					const methodHint =
+						mode === "browser"
+							? "system browser (PKCE)"
+							: mode === "device_code"
+								? "device code flow"
+								: process.platform === "win32"
+									? "Windows WAM (with automatic fallback)"
+									: "browser PKCE / device code";
+					await session.log(`[loki] Acquiring Microsoft Entra token via ${methodHint}...`, { ephemeral: true });
+					const tok = await acquireWamToken(mode, hint, {
+						onPrompt: (ev) => {
+							if (ev.type === "fallback") {
+								void session.log(`[loki] ${ev.from} unavailable; falling back to ${ev.to}...`, { ephemeral: true });
+							} else if (ev.type === "browser_url") {
+								void session.log(`[loki] Opened browser for Microsoft Entra sign-in. URL: ${ev.url}`);
+							} else if (ev.type === "device_code") {
+								void session.log(`[loki] ${ev.message || `Open ${ev.verificationUri} and enter code ${ev.userCode}`}`);
+							}
+						},
+					});
 					const cfg = loadExtensionConfig();
 					const catalog = await syncProvidersAndModels(cfg.endpoint);
 					await syncWebGrounding();
