@@ -1,18 +1,18 @@
 # loki_copilot
 
-在 **GitHub Copilot CLI** 中使用企业 Microsoft 365 账号连接 Loki，直接在 Copilot 原生 `/model` 菜单中选择 Claude、GPT 等模型和推理强度，并通过内置的 `loki-web` MCP 服务进行网页搜索与正文阅读。
+Connect **GitHub Copilot CLI** to Loki using your corporate Microsoft 365 account. Select Claude, GPT, and other Loki models and reasoning levels directly from Copilot's native `/model` picker, and search or read webpages through the built-in `loki-web` MCP server.
 
-## 使用前准备
+## Prerequisites
 
-- Windows 电脑，已登录企业 Microsoft 365 账号。
-- 账号具备 Loki 服务访问权限。
-- 已安装 Git、Node.js 22 或更高版本，以及 GitHub Copilot CLI。
+- A Windows machine signed in to a corporate Microsoft 365 account.
+- Access to the Loki service on that account.
+- Git, Node.js 22 or higher, and GitHub Copilot CLI (verified on `1.0.126-4`).
 
-> 本扩展不是微软或 GitHub 的官方产品。安装不会授予 Loki 访问权限；所有请求以你的企业身份发送，用量和数据处理受上游服务及组织政策约束。
+> This extension is not an official Microsoft or GitHub product. Installing it does not grant access to Loki; all requests are sent using your corporate identity and are subject to upstream service and organizational policies.
 
-## 第一步：安装扩展
+## Step 1: Install the Extension
 
-在 PowerShell 中执行：
+Run in PowerShell:
 
 ```powershell
 git clone https://github.com/idyllic84/loki_copilot.git
@@ -21,73 +21,73 @@ npm install
 npm run install:user
 ```
 
-安装完成后，扩展会安装到 `~/.copilot/extensions/loki`，并自动登记 **`loki-web`** MCP 服务。
+This installs a standalone copy of the extension to `~/.copilot/extensions/loki` and registers the **`loki-web`** MCP server.
 
-## 第二步：开启实验性功能并启动 Copilot
+## Step 2: Enable Experimental Features and Launch Copilot
 
-Copilot CLI 的 Extensions 目前属于实验性功能（Experimental Feature），首次使用前需要开启（开启一次后会自动保存在配置中）：
+Extensions in Copilot CLI require experimental features to be enabled once (the setting is persisted automatically):
 
 ```powershell
-# 方式一：通过配置命令持久化开启，再启动
+# Option 1: Persist the setting, then launch
 copilot config experimental on
 copilot
 
-# 方式二：首次启动时带上 --experimental（同样会自动保存配置）
+# Option 2: Launch with --experimental on first run (also persisted)
 copilot --experimental
 ```
 
-也可以在已打开的 Copilot 会话中直接执行 `/settings experimental on`（或 `/experimental on`）。
+You can also enable it inside an open session with `/settings experimental on` (or `/experimental on`).
 
-开启后，扩展会在所有目录的每个会话中自动加载，无需逐次授权。可通过 `/extensions manage` 查看 `loki` 是否处于 **running** 状态。
+On first launch in Copilot CLI `>= 1.0.117`, Copilot displays a one-time confirmation prompt: `Launch extension "user:loki"?`. Select **`5. Yes, and always allow "user:loki" in any repository or folder`** so the extension loads automatically in every future session. You can verify that `loki` is **running** with `/extensions manage`.
 
-## 第三步：先登录 Loki
+## Step 3: Sign In to Loki
 
-**在 Copilot 对话框中执行：**
+**Inside Copilot, run:**
 
 ```text
 /loki-login
 ```
 
-本机已登录企业账号时，通常可静默完成登录并自动同步模型列表。需要指定账号或打开 Windows 账号选择器时，可使用：
+If your Windows machine is already signed in to your corporate account, sign-in usually completes silently and syncs the live model list. To specify an account or open the Windows account picker:
 
 ```text
 /loki-login user@example.com
 /loki-login picker
 ```
 
-## 第四步：用 `/model` 选择模型和推理强度
+## Step 4: Pick a Model and Reasoning Effort with `/model`
 
-登录成功后输入：
+Once signed in, run:
 
 ```text
 /model
 ```
 
-1. 在搜索框输入 **`loki`**。
-2. 用 **上下方向键**选择带 `[Loki]` 的模型（如 `Claude Opus 5.5 [Loki]`、`GPT-6.1 Sol [Loki]`）。
-3. 用 **左右方向键**调整推理强度（如 `Low`、`Medium`、`High`、`Extra High`、`Max`）。
-4. 按 **Enter** 确认，即可开始提问。
+1. Type **`loki`** in the search box.
+2. Use **Up/Down arrows** to select a `[Loki]` model (e.g., `Claude Opus 5.5 [Loki]`, `GPT-6.2 Sol [Loki]`).
+3. Use **Left/Right arrows** to adjust reasoning effort (`Low`, `Medium`, `High`, `Extra High`, `Max`).
+4. Press **Enter** to apply and start chatting.
 
-也可以直接通过命令切换模型：
+You can also switch models directly by ID:
 
 ```text
 /model loki-anthropic/claude-opus-5.5
-/model loki-openai/gpt-61-sol
+/model loki-openai/gpt-62-sol
 ```
 
-## 其他常用功能
+## Other Common Features
 
-### 查看云端用量
+### Check Cloud Usage
 
 ```text
 /loki-usage
 ```
 
-查看当前计费周期已消耗的 `ai_credits`、估算美元金额、配额状态和重置时间。
+Shows `ai_credits` consumed in the current billing period, estimated USD value, quota status, and reset time.
 
-### 切换服务环境
+### Switch Endpoints
 
-默认使用 **prod（生产环境）**，一般无需修改。
+The default endpoint is **prod** (production) and typically does not need to be changed.
 
 ```text
 /loki-endpoint prod
@@ -95,20 +95,20 @@ copilot --experimental
 /loki-endpoint df
 ```
 
-切换后会自动同步对应环境的模型列表。
+Switching endpoints immediately re-syncs the model catalog for that environment.
 
-### 网页搜索与网页正文阅读（`/mcp`）
+### Web Search and Webpage Reading (`/mcp`)
 
-安装扩展后会自动启用 **`loki-web`** MCP 服务，可在 Copilot 中输入 `/mcp` 查看状态。它提供两个工具：
+Installing the extension automatically registers the **`loki-web`** MCP server. Run `/mcp` inside Copilot to check its status. It provides two tools:
 
-| 工具 | 功能 |
+| Tool | Description |
 |---|---|
-| `web` | 搜索网页标题、链接和日期 |
-| `browse` | 读取指定网页的正文内容（最多 20,000 字符） |
+| `web` | Search for webpage titles, URLs, and dates |
+| `browse` | Fetch readable text from a single URL (up to 20,000 characters) |
 
-## 更新扩展
+## Updating
 
-在下载的 `loki_copilot` 目录中执行：
+From your cloned `loki_copilot` directory:
 
 ```powershell
 git pull --ff-only
@@ -116,26 +116,26 @@ npm install
 npm run install:user
 ```
 
-然后在 Copilot 中执行 `/extensions reload`（或 `/clear`）或重启 Copilot。
+Then run `/extensions reload` (or `/clear`) in Copilot, or restart Copilot.
 
-## 常见问题
+## Troubleshooting
 
-### `/loki-login` 命令不存在
+### `/loki-login` command is not found
 
-1. 确认已开启实验性功能：在终端执行 `copilot config experimental on`（或在会话中执行 `/settings experimental on`）。
-2. 在会话中执行 `/extensions manage` 检查 `loki` 是否已启用并处于 `running` 状态；若之前将扩展模式设为了禁用，可执行 `/extensions mode` 切换回 **Load & Augment** 或 **Load Only**。
+1. Confirm experimental features are enabled: run `copilot config experimental on` (or `/settings experimental on` inside a session).
+2. Run `/extensions manage` to check that `loki` is enabled and `running`. If extensions were previously disabled, run `/extensions mode` and switch back to **Enabled** (or **Load & Augment** on older Copilot CLI versions).
 
-### `/model` 菜单里看不到 Loki 模型
+### Loki models do not appear in `/model`
 
-先执行 `/loki-login` 等待模型同步完成，再重新打开 `/model` 搜索 `loki`。
+Run `/loki-login` and wait for model synchronization to finish, then reopen `/model` and search for `loki`.
 
-### 登录失败或请求提示 401
+### Sign-in fails or requests return HTTP 401
 
-重新执行 `/loki-login`，或用 `/loki-login picker` 选择具备 Loki 权限的企业账号。
+Run `/loki-login` again, or use `/loki-login picker` to select a corporate account with Loki access.
 
-## 隐私与卸载
+## Privacy & Uninstall
 
-- 本地配置与令牌缓存在 `~/.copilot/loki-state/config.json`，请勿公开或提交该文件。
-- 不要在提示词、搜索词或网页 URL 中发送未获授权的数据。
+- Local configuration and cached tokens are stored in `~/.copilot/loki-state/config.json`. Do not share or commit this file.
+- Do not include unauthorized data in prompts, search queries, or URLs.
 
-卸载时先在 `/mcp` 中移除 `loki-web` 服务，关闭 Copilot，然后删除 `~/.copilot/extensions/loki` 和 `~/.copilot/loki-state`。
+To uninstall, remove the `loki-web` server in `/mcp`, close Copilot, and delete `~/.copilot/extensions/loki` and `~/.copilot/loki-state`.
