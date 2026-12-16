@@ -138,6 +138,7 @@ Run `/loki-login` again, or use `/loki-login picker` to select a corporate accou
 ## Privacy & Uninstall
 
 - Local configuration and cached tokens are stored in `~/.copilot/loki-state/config.json` (and `~/.copilot/loki-state/msal-cache.json` for non-WAM refresh tokens). Do not share or commit these files.
+- Failed requests record non-sensitive trace metadata (`request-id`, `x-correlationid`, `ms-cv`, `conversation-id`) in `~/.copilot/loki-state/errors.log`.
 - Do not include unauthorized data in prompts, search queries, or URLs.
 
 To uninstall, remove the `loki-web` server in `/mcp`, close Copilot, and delete `~/.copilot/extensions/loki` and `~/.copilot/loki-state`.

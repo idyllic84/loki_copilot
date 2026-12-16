@@ -75,6 +75,10 @@ export function getWamCachePath() {
 	return join(getStateDir(), "msal-cache.json");
 }
 
+export function getErrorLogPath() {
+	return process.env.LOKI_COPILOT_ERROR_LOG || join(getStateDir(), "errors.log");
+}
+
 export function loadExtensionConfig() {
 	const path = getConfigPath();
 	const defaults = { endpoint: DEFAULT_UPSTREAM };

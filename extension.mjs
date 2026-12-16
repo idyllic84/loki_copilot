@@ -29,6 +29,7 @@ import {
 	saveExtensionConfig,
 } from "./src/config.mjs";
 import { fetchLokiQuota, formatLokiQuota } from "./src/quota.mjs";
+import { formatLokiTrace, recordLokiError } from "./src/trace.mjs";
 import { refreshWebGrounding } from "./src/web-grounding.mjs";
 import { acquireWamToken, getValidToken } from "./src/wam.mjs";
 
@@ -295,6 +296,42 @@ session = await joinSession({
 });
 
 await syncWebGrounding({ restart: false });
+
+// Record session-level inference errors when a Loki model is active so
+// conversation-id and any host-provided request/error metadata are preserved.
+if (typeof session?.on === "function") {
+	session.on("session.error", async (event) => {
+		try {
+			const cur = await session?.rpc?.model?.getCurrent?.();
+			const activeModelId = cur?.modelId || cur?.selectedModelId || cur?.committedModelId;
+			if (
+				typeof activeModelId !== "string" ||
+				(!activeModelId.startsWith(`${LOKI_ANTHROPIC_PROVIDER}/`) &&
+					!activeModelId.startsWith(`${LOKI_OPENAI_PROVIDER}/`))
+			) {
+				return;
+			}
+			const data = event?.data || {};
+			const trace = {
+				requestId: data.serviceRequestId || data.providerCallId || undefined,
+				conversationId: CONVERSATION_ID,
+			};
+			recordLokiError({
+				operation: "session.error",
+				endpoint: loadExtensionConfig().endpoint,
+				model: activeModelId,
+				status: typeof data.statusCode === "number" ? data.statusCode : undefined,
+				providerErrorCode: typeof data.providerErrorCode === "string" ? data.providerErrorCode : undefined,
+				trace,
+				message: data.message || data.errorType || "Session error",
+			});
+			const suffix = formatLokiTrace(trace);
+			if (suffix) {
+				await session.log(`[loki] Error trace ${suffix}`, { level: "warning", ephemeral: true });
+			}
+		} catch {}
+	});
+}
 
 // Synchronize the live Loki model catalog after `joinSession` resolves.
 try {

@@ -11,6 +11,7 @@ import {
 	LOKI_HEADERS,
 	LOKI_OPENAI_PROVIDER,
 } from "./config.mjs";
+import { extractLokiTrace, formatLokiTrace, recordLokiError } from "./trace.mjs";
 
 function isAlwaysThinking(modelId) {
 	return modelId.includes("5.5") || modelId.includes("5-5");
@@ -117,7 +118,11 @@ export async function fetchLokiCatalog(token, baseUrl = DEFAULT_UPSTREAM, signal
 			const code = typeof errBody?.error?.code === "string" ? errBody.error.code.trim() : "";
 			if (msg || code) detail = ` (${[code, msg].filter(Boolean).join(": ")})`;
 		} catch {}
-		throw new Error(`Loki GET /models failed: HTTP ${response.status}${detail}.`);
+		const trace = extractLokiTrace(response.headers);
+		const suffix = formatLokiTrace(trace);
+		const baseMsg = `Loki GET /models failed: HTTP ${response.status}${detail}.`;
+		recordLokiError({ operation: "GET /models", endpoint: normalized, status: response.status, trace, message: baseMsg });
+		throw new Error(`${baseMsg}${suffix ? ` ${suffix}` : ""}`);
 	}
 
 	const body = await response.json();

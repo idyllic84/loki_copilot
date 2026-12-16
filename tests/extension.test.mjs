@@ -175,3 +175,44 @@ test("joinSession does not pass inference.models (disallowed on extension connec
 	assert.doesNotMatch(joinBody, /\binference\s*:/);
 	assert.match(source, /session\.rpc\.provider\.sync/);
 });
+
+test("HTTP errors include server request-id / correlation headers and record to errors.log", async (t) => {
+	const { existsSync, mkdtempSync, readFileSync, rmSync } = await import("node:fs");
+	const { tmpdir } = await import("node:os");
+	const { join } = await import("node:path");
+	const dir = mkdtempSync(join(tmpdir(), "loki-copilot-err-"));
+	const prevLog = process.env.LOKI_COPILOT_ERROR_LOG;
+	process.env.LOKI_COPILOT_ERROR_LOG = join(dir, "errors.log");
+	try {
+		t.mock.method(globalThis, "fetch", async () =>
+			new Response(JSON.stringify({ error: { code: "model_not_allowed", message: "Denied" } }), {
+				status: 403,
+				headers: {
+					"Content-Type": "application/json",
+					"request-id": "cop-req-1111",
+					"x-correlationid": "cop-corr-2222",
+					"ms-cv": "cop-cv.1",
+				},
+			}),
+		);
+		await assert.rejects(
+			() => fetchLokiCatalog("TEST_TOKEN", PROD_UPSTREAM),
+			(err) => {
+				assert.match(err.message, /request-id=cop-req-1111/);
+				assert.match(err.message, /x-correlationid=cop-corr-2222/);
+				assert.match(err.message, /ms-cv=cop-cv\.1/);
+				return true;
+			},
+		);
+		assert.equal(existsSync(process.env.LOKI_COPILOT_ERROR_LOG), true);
+		const row = JSON.parse(readFileSync(process.env.LOKI_COPILOT_ERROR_LOG, "utf8").trim());
+		assert.equal(row.status, 403);
+		assert.equal(row.requestId, "cop-req-1111");
+		assert.equal(row.correlationId, "cop-corr-2222");
+		assert.equal(row.msCv, "cop-cv.1");
+	} finally {
+		if (prevLog === undefined) delete process.env.LOKI_COPILOT_ERROR_LOG;
+		else process.env.LOKI_COPILOT_ERROR_LOG = prevLog;
+		rmSync(dir, { recursive: true, force: true });
+	}
+});
